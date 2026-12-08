@@ -69,7 +69,7 @@ artifacts/
 .tye/
 
 # ASP.NET Scaffolding
-ScaffoldingReadMe.txt
+ScaffoldingREADME.txt
 
 # StyleCop
 StyleCopReport.xml
