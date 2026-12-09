@@ -1,10 +1,11 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-pushd "%~dp0" || exit /b 1
+set "EXIT_CODE=1"
+pushd "%~dp0" || goto finish
 
 :: Default deployment settings for contributors without local configuration.
-set "DEPLOY_STANDARD=1"
-set "DEPLOY_PORTABLE=0"
+set "SYNCIFY_DEPLOY_STANDARD=1"
+set "SYNCIFY_DEPLOY_PORTABLE="
 set "SYNCIFY_OBS_ROOT="
 set "STANDARD_PLUGIN_BIN=%ProgramData%\obs-studio\plugins\Syncify\bin\64bit"
 
@@ -12,6 +13,15 @@ set "STANDARD_PLUGIN_BIN=%ProgramData%\obs-studio\plugins\Syncify\bin\64bit"
 if exist "Build.local.cmd" (
     call "Build.local.cmd" || goto fail
 )
+:: A configured portable root enables deployment unless explicitly disabled.
+if not defined SYNCIFY_DEPLOY_PORTABLE (
+    if defined SYNCIFY_OBS_ROOT (
+        set "SYNCIFY_DEPLOY_PORTABLE=1"
+    ) else (
+        set "SYNCIFY_DEPLOY_PORTABLE=0"
+    )
+)
+
 set "CS_OUTPUT=Syncify\bin\Release\net10.0\win-x64\publish"
 set "QT_OUTPUT=Syncify.Qt\build\Release"
 
@@ -20,12 +30,12 @@ if /i "%~1"=="clean" goto clean
 :: Determine which configured deployment targets are available.
 :: Missing portable installations are silently skipped.
 set "PORTABLE_AVAILABLE=0"
-if "%DEPLOY_PORTABLE%"=="1" if defined SYNCIFY_OBS_ROOT (
+if "%SYNCIFY_DEPLOY_PORTABLE%"=="1" if defined SYNCIFY_OBS_ROOT (
     if exist "%SYNCIFY_OBS_ROOT%\bin\64bit\obs64.exe" set "PORTABLE_AVAILABLE=1"
 )
 
 :: OBS must be closed when deploying, but build-only mode is allowed.
-if "%DEPLOY_STANDARD%"=="1" goto check_obs
+if "%SYNCIFY_DEPLOY_STANDARD%"=="1" goto check_obs
 if "%PORTABLE_AVAILABLE%"=="1" goto check_obs
 goto build
 
@@ -59,8 +69,9 @@ echo [4/4] Processing deployment targets...
 set "DEPLOYED=0"
 
 :: Standard OBS installation (legacy layout for OBS 32 compatibility).
-if "%DEPLOY_STANDARD%"=="1" (
+if "%SYNCIFY_DEPLOY_STANDARD%"=="1" (
     echo Deploying to standard OBS...
+    echo   "%STANDARD_PLUGIN_BIN%"
     call :deploy "%STANDARD_PLUGIN_BIN%" || goto fail
     set "DEPLOYED=1"
 )
@@ -69,6 +80,7 @@ if "%DEPLOY_STANDARD%"=="1" (
 :: No deployment or error is generated if the installation is absent.
 if "%PORTABLE_AVAILABLE%"=="1" (
     echo Deploying to portable OBS...
+    echo   "%SYNCIFY_OBS_ROOT%\plugins\Syncify"
     call :deploy "%SYNCIFY_OBS_ROOT%\plugins\Syncify" || goto fail
     set "DEPLOYED=1"
 )
@@ -82,8 +94,7 @@ if "%DEPLOYED%"=="1" (
 )
 echo ===============================
 
-popd
-exit /b 0
+goto success
 
 :deploy
 if not exist "%~1\native\" (
@@ -95,8 +106,7 @@ exit /b 0
 
 :clean
 call :clean_outputs || goto fail
-popd
-exit /b 0
+goto success
 
 :clean_outputs
 echo Cleaning Syncify...
@@ -110,6 +120,17 @@ exit /b 0
 :fail
 echo.
 echo ERROR: Syncify build or deployment failed.
+set "EXIT_CODE=1"
+goto end
+
+:success
+set "EXIT_CODE=0"
+
+:end
 popd
-timeout /t 2 >nul
-exit /b 1
+
+:finish
+:: Delay only on final exit, including when launched from Visual Studio.
+:: PowerShell sleep also works when standard input is redirected.
+powershell.exe -NoProfile -NonInteractive -Command "Start-Sleep -Seconds 2" >nul
+exit /b %EXIT_CODE%
