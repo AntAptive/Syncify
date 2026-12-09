@@ -68,6 +68,7 @@
     <NMakeCleanCommandLine>cmake --build "$(ProjectDir)build" --config Release --target clean</NMakeCleanCommandLine>
     <NMakeReBuildCommandLine>cmake -S "$(ProjectDir)." -B "$(ProjectDir)build" -G "Visual Studio 18 2026" -A x64 &amp;&amp; cmake --build "$(ProjectDir)build" --config Release --clean-first</NMakeReBuildCommandLine>
     <NMakePreprocessorDefinitions>_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SolutionDir)deps\include;$(SolutionDir)deps\include\QtCore;$(SolutionDir)deps\include\QtGui;$(SolutionDir)deps\include\QtWidgets</NMakeIncludeSearchPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <NMakeBuildCommandLine>cmake -S "$(ProjectDir)." -B "$(ProjectDir)build" -G "Visual Studio 18 2026" -A x64 &amp;&amp; cmake --build "$(ProjectDir)build" --config Release</NMakeBuildCommandLine>
@@ -75,6 +76,7 @@
     <NMakeCleanCommandLine>cmake --build "$(ProjectDir)build" --config Release --target clean</NMakeCleanCommandLine>
     <NMakeReBuildCommandLine>cmake -S "$(ProjectDir)." -B "$(ProjectDir)build" -G "Visual Studio 18 2026" -A x64 &amp;&amp; cmake --build "$(ProjectDir)build" --config Release --clean-first</NMakeReBuildCommandLine>
     <NMakePreprocessorDefinitions>WIN32;_DEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SolutionDir)deps\include;$(SolutionDir)deps\include\QtCore;$(SolutionDir)deps\include\QtGui;$(SolutionDir)deps\include\QtWidgets</NMakeIncludeSearchPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <NMakeBuildCommandLine>cmake -S "$(ProjectDir)." -B "$(ProjectDir)build" -G "Visual Studio 18 2026" -A x64 &amp;&amp; cmake --build "$(ProjectDir)build" --config Release</NMakeBuildCommandLine>
@@ -82,6 +84,7 @@
     <NMakeCleanCommandLine>cmake --build "$(ProjectDir)build" --config Release --target clean</NMakeCleanCommandLine>
     <NMakeReBuildCommandLine>cmake -S "$(ProjectDir)." -B "$(ProjectDir)build" -G "Visual Studio 18 2026" -A x64 &amp;&amp; cmake --build "$(ProjectDir)build" --config Release --clean-first</NMakeReBuildCommandLine>
     <NMakePreprocessorDefinitions>WIN32;NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SolutionDir)deps\include;$(SolutionDir)deps\include\QtCore;$(SolutionDir)deps\include\QtGui;$(SolutionDir)deps\include\QtWidgets</NMakeIncludeSearchPath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <NMakeBuildCommandLine>cmake -S "$(ProjectDir)." -B "$(ProjectDir)build" -G "Visual Studio 18 2026" -A x64 &amp;&amp; cmake --build "$(ProjectDir)build" --config Release</NMakeBuildCommandLine>
@@ -89,6 +92,7 @@
     <NMakeCleanCommandLine>cmake --build "$(ProjectDir)build" --config Release --target clean</NMakeCleanCommandLine>
     <NMakeReBuildCommandLine>cmake -S "$(ProjectDir)." -B "$(ProjectDir)build" -G "Visual Studio 18 2026" -A x64 &amp;&amp; cmake --build "$(ProjectDir)build" --config Release --clean-first</NMakeReBuildCommandLine>
     <NMakePreprocessorDefinitions>NDEBUG;$(NMakePreprocessorDefinitions)</NMakePreprocessorDefinitions>
+    <NMakeIncludeSearchPath>$(SolutionDir)deps\include;$(SolutionDir)deps\include\QtCore;$(SolutionDir)deps\include\QtGui;$(SolutionDir)deps\include\QtWidgets</NMakeIncludeSearchPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <Manifest>
@@ -111,6 +115,10 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Bridge.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="CMakeLists.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
