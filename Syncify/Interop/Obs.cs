@@ -1,30 +1,29 @@
 ﻿using System.Runtime.InteropServices;
 
-namespace Syncify.Interop
+namespace Syncify.Interop;
+
+internal static unsafe class Obs
 {
-    internal static unsafe class Obs
-    {
-        [DllImport("obs-frontend-api.dll",
+    [DllImport("obs-frontend-api.dll",
+    CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void obs_frontend_add_tools_menu_item(
+    [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
+    delegate* unmanaged[Cdecl]<nint, void> callback,
+    nint data);
+
+    [DllImport("obs-frontend-api.dll",
         CallingConvention = CallingConvention.Cdecl)]
-        internal static extern void obs_frontend_add_tools_menu_item(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
-        delegate* unmanaged[Cdecl]<nint, void> callback,
-        nint data);
+    internal static extern nint obs_frontend_get_main_window();
 
-        [DllImport("obs-frontend-api.dll",
-            CallingConvention = CallingConvention.Cdecl)]
-        internal static extern nint obs_frontend_get_main_window();
+    [DllImport("obs.dll",
+        CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint obs_get_module_binary_path(
+        nint module);
 
-        [DllImport("obs.dll",
-            CallingConvention = CallingConvention.Cdecl)]
-        internal static extern nint obs_get_module_binary_path(
-            nint module);
-
-        [DllImport("obs.dll",
-            CallingConvention = CallingConvention.Cdecl)]
-        internal static extern void blog(
-            int logLevel,
-            [MarshalAs(UnmanagedType.LPUTF8Str)] string format,
-            [MarshalAs(UnmanagedType.LPUTF8Str)] string message);
-    }
+    [DllImport("obs.dll",
+        CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void blog(
+        int logLevel,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string format,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string message);
 }
