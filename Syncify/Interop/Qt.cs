@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using Syncify.Services;
+using System.Runtime.InteropServices;
 
 namespace Syncify.Interop
 {
@@ -12,21 +13,33 @@ namespace Syncify.Interop
             [MarshalAs(UnmanagedType.LPUTF8Str)] string title,
             [MarshalAs(UnmanagedType.LPUTF8Str)] string message);
 
+
         private static void EnsureLoaded(nint module)
         {
             if (_library != 0)
                 return;
 
-            string modulePath = Marshal.PtrToStringUTF8(
-                Obs.obs_get_module_binary_path(module))!;
+            string modulePath = Path.GetFullPath(
+                Marshal.PtrToStringUTF8(
+                    Obs.obs_get_module_binary_path(module))!);
 
             string bridgePath = Path.Combine(
                 Path.GetDirectoryName(modulePath)!,
                 "native",
                 "Syncify.Qt.dll");
 
+            LogService.Debug($"Module path: {modulePath}");
+            LogService.Debug($"Qt bridge path: {bridgePath}");
+
+            if (!File.Exists(bridgePath))
+                throw new FileNotFoundException(
+                    "Qt bridge not found.", bridgePath);
+
             _library = NativeLibrary.Load(bridgePath);
+
+            LogService.Debug("Qt bridge loaded successfully.");
         }
+
 
         internal static void ShowMessage(
             nint module, string title, string message)

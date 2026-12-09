@@ -57,8 +57,6 @@ public static unsafe class Module
         
     }
 
-
-
     [UnmanagedCallersOnly(
         CallConvs = new[] { typeof(CallConvCdecl) })]
     private static void OnMenuClicked(nint data)
