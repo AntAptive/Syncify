@@ -1,6 +1,8 @@
 ﻿
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using Syncify.Interop;
+using Syncify.Services;
 
 namespace Syncify;
 
@@ -8,22 +10,10 @@ public static unsafe class Module
 {
     private static nint _module;
 
-    private static nint _qtLibrary;
-
-    [DllImport("obs-frontend-api.dll",
-        CallingConvention = CallingConvention.Cdecl)]
-    private static extern nint obs_frontend_get_main_window();
-
-    [DllImport("obs.dll",
-        CallingConvention = CallingConvention.Cdecl)]
-    private static extern nint obs_get_module_binary_path(
-        nint module);
-
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate void ShowMessageDelegate(
-        nint parent,
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string title,
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string message);
+    // Byte constants for native OBS boolean return values.
+    // ANT: no, these are not exit codes. so dumb.
+    private const byte TRUE = 1;
+    private const byte FALSE = 0;
 
     [UnmanagedCallersOnly(
         EntryPoint = "obs_module_set_pointer",
@@ -46,11 +36,27 @@ public static unsafe class Module
         CallConvs = new[] { typeof(CallConvCdecl) })]
     public static byte Load()
     {
-        obs_frontend_add_tools_menu_item(
-            "Syncify", &OnMenuClicked, 0);
+        try
+        {
+            LogService.Info("Initializing Syncify...");
 
-        return 1;
+            Obs.obs_frontend_add_tools_menu_item(
+                "Syncify", &OnMenuClicked, 0);
+
+            LogService.Debug("Tools menu registered");
+            LogService.Info("Initialization complete!");
+            LogService.Info($"Brought to you by bees! Copyright © AntAptive {DateTime.Now.Year}");
+
+            return TRUE;
+        }
+        catch (Exception ex)
+        {
+            LogService.Error($"Initialization failed: {ex}");
+            return FALSE;
+        }
+        
     }
+
 
 
     [UnmanagedCallersOnly(
@@ -59,54 +65,14 @@ public static unsafe class Module
     {
         try
         {
-            if (_qtLibrary == 0)
-            {
-                string modulePath = Marshal.PtrToStringUTF8(
-                    obs_get_module_binary_path(_module))!;
-
-                string bridgePath = Path.Combine(
-                    Path.GetDirectoryName(modulePath)!,
-                    "native",
-                    "Syncify.Qt.dll");
-
-                _qtLibrary = NativeLibrary.Load(bridgePath);
-            }
-
-            nint export = NativeLibrary.GetExport(
-                _qtLibrary, "ShowMessage");
-
-            var showMessage =
-                Marshal.GetDelegateForFunctionPointer
-                    <ShowMessageDelegate>(export);
-
-            showMessage(
-                obs_frontend_get_main_window(),
+            Qt.ShowMessage(
+                _module,
                 "Syncify 2.0",
-                "Hai! :D This is Syncify 2.0, brought to you by bees!");
+                "Brought to you by bees!");
         }
         catch (Exception ex)
         {
-            MessageBoxW(
-                GetActiveWindow(),
-                ex.Message,
-                "Syncify Error",
-                0x10);
+            LogService.Error($"Failed to open dialog: {ex}");
         }
     }
-
-
-    [DllImport("obs-frontend-api.dll",
-        CallingConvention = CallingConvention.Cdecl)]
-    private static extern void obs_frontend_add_tools_menu_item(
-        [MarshalAs(UnmanagedType.LPUTF8Str)] string name,
-        delegate* unmanaged[Cdecl]<nint, void> callback,
-        nint data);
-
-    [DllImport("user32.dll", ExactSpelling = true,
-        CharSet = CharSet.Unicode)]
-    private static extern int MessageBoxW(
-        nint owner, string text, string caption, uint type);
-
-    [DllImport("user32.dll")]
-    private static extern nint GetActiveWindow();
 }
