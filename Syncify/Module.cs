@@ -73,4 +73,23 @@ public static unsafe class Module
             LogService.Error($"Failed to open dialog: {ex}");
         }
     }
+
+    // ANT: Added these in case we need them later. We may not.
+    //      Oh well. Bai bai :D
+    [UnmanagedCallersOnly(
+        EntryPoint = "obs_module_post_load",
+        CallConvs = new[] { typeof(CallConvCdecl) })]
+    public static void PostLoad()
+    {
+        LogService.Info("Post-load initialization complete.");
+    }
+
+    [UnmanagedCallersOnly(
+        EntryPoint = "obs_module_unload",
+        CallConvs = new[] { typeof(CallConvCdecl) })]
+    public static void Unload()
+    {
+        LogService.Info("Shutting down Syncify...");
+        LogService.Info("Shutdown complete. Bai bai :D");
+    }
 }
