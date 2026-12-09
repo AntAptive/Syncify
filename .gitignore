@@ -6,6 +6,15 @@
 # dotenv files
 .env
 
+# External development dependencies
+/deps/
+
+# Native build artifacts
+/Syncify.Qt/build/
+
+# Local CMake configuration
+CMakeUserPresets.json
+
 # User-specific files
 *.rsuser
 *.suo
