@@ -1,20 +1,42 @@
-
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions DisableDelayedExpansion
 pushd "%~dp0" || exit /b 1
 
-set "PLUGIN_DIR=%ProgramData%\obs-studio\plugins\Syncify"
+:: Default deployment settings for contributors without local configuration.
+set "DEPLOY_STANDARD=1"
+set "DEPLOY_PORTABLE=0"
+set "SYNCIFY_OBS_ROOT="
+set "STANDARD_PLUGIN_BIN=%ProgramData%\obs-studio\plugins\Syncify\bin\64bit"
+
+:: Optional per-developer configuration.
+if exist "Build.local.cmd" (
+    call "Build.local.cmd" || goto fail
+)
 set "CS_OUTPUT=Syncify\bin\Release\net10.0\win-x64\publish"
 set "QT_OUTPUT=Syncify.Qt\build\Release"
 
 if /i "%~1"=="clean" goto clean
 
-:: Ensure OBS is closed
+:: Determine which configured deployment targets are available.
+:: Missing portable installations are silently skipped.
+set "PORTABLE_AVAILABLE=0"
+if "%DEPLOY_PORTABLE%"=="1" if defined SYNCIFY_OBS_ROOT (
+    if exist "%SYNCIFY_OBS_ROOT%\bin\64bit\obs64.exe" set "PORTABLE_AVAILABLE=1"
+)
+
+:: OBS must be closed when deploying, but build-only mode is allowed.
+if "%DEPLOY_STANDARD%"=="1" goto check_obs
+if "%PORTABLE_AVAILABLE%"=="1" goto check_obs
+goto build
+
+:check_obs
 tasklist /FI "IMAGENAME eq obs64.exe" /NH | find /I "obs64.exe" >nul
 if not errorlevel 1 (
-    echo ERROR: Please close OBS before building.
+    echo ERROR: Please close all OBS instances before deploying.
     goto fail
 )
+
+:build
 
 if /i "%~1"=="rebuild" (
     call :clean_outputs || goto fail
@@ -32,22 +54,43 @@ cmake --build Syncify.Qt/build --config Release || goto fail
 echo [3/4] Publishing Syncify...
 dotnet publish Syncify/Syncify.csproj -c Release -r win-x64 || goto fail
 
-:: Deploy
-echo [4/4] Deploying Syncify...
+:: Deploy to each enabled target independently.
+echo [4/4] Processing deployment targets...
+set "DEPLOYED=0"
 
-if not exist "%PLUGIN_DIR%\bin\64bit\native\" (
-    mkdir "%PLUGIN_DIR%\bin\64bit\native" || goto fail
+:: Standard OBS installation (legacy layout for OBS 32 compatibility).
+if "%DEPLOY_STANDARD%"=="1" (
+    echo Deploying to standard OBS...
+    call :deploy "%STANDARD_PLUGIN_BIN%" || goto fail
+    set "DEPLOYED=1"
 )
 
-copy /Y "%CS_OUTPUT%\Syncify.dll" "%PLUGIN_DIR%\bin\64bit\Syncify.dll" || goto fail
-copy /Y "%QT_OUTPUT%\Syncify.Qt.dll" "%PLUGIN_DIR%\bin\64bit\native\Syncify.Qt.dll" || goto fail
+:: Portable OBS 33+ installation (new plugin layout).
+:: No deployment or error is generated if the installation is absent.
+if "%PORTABLE_AVAILABLE%"=="1" (
+    echo Deploying to portable OBS...
+    call :deploy "%SYNCIFY_OBS_ROOT%\plugins\Syncify" || goto fail
+    set "DEPLOYED=1"
+)
 
 echo.
 echo ===============================
-echo   Syncify built and deployed!
+if "%DEPLOYED%"=="1" (
+    echo   Syncify built and deployed!
+) else (
+    echo   Syncify build complete.
+)
 echo ===============================
 
 popd
+exit /b 0
+
+:deploy
+if not exist "%~1\native\" (
+    mkdir "%~1\native" || exit /b 1
+)
+copy /Y "%CS_OUTPUT%\Syncify.dll" "%~1\Syncify.dll" || exit /b 1
+copy /Y "%QT_OUTPUT%\Syncify.Qt.dll" "%~1\native\Syncify.Qt.dll" || exit /b 1
 exit /b 0
 
 :clean
