@@ -58,4 +58,27 @@ internal static class Qt
             title,
             message);
     }
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate int ShowSettingsDelegate(
+        nint parent,
+        int currentPort);
+
+    internal static int? ShowSettings(nint module, int currentPort)
+    {
+        EnsureLoaded(module);
+
+        nint export = NativeLibrary.GetExport(
+            _library, "ShowSettings");
+
+        var showSettings =
+            Marshal.GetDelegateForFunctionPointer
+                <ShowSettingsDelegate>(export);
+
+        int result = showSettings(
+            Obs.obs_frontend_get_main_window(),
+            currentPort);
+
+        return result == 0 ? null : result;
+    }
 }

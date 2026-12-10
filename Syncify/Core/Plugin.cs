@@ -38,14 +38,30 @@ internal static unsafe class Plugin
     {
         try
         {
-            Qt.ShowMessage(
-                data,
-                "Syncify 2.0",
-                "Brought to you by bees!");
+            int currentPort = ConfigService.Current.ServerPort;
+
+            int? newPort = Qt.ShowSettings(data, currentPort);
+
+            if (newPort is null || newPort == currentPort)
+                return;
+
+            ConfigService.Current.ServerPort = newPort.Value;
+
+            try
+            {
+                ConfigService.Save();
+            }
+            catch
+            {
+                ConfigService.Current.ServerPort = currentPort;
+                throw;
+            }
+
+            LogService.Info($"Server port changed to {newPort.Value}");
         }
         catch (Exception ex)
         {
-            LogService.Error($"Failed to open dialog: {ex}");
+            LogService.Error($"Failed to apply settings: {ex}");
         }
     }
 }
