@@ -6,6 +6,10 @@
 #include <QFormLayout>
 #include <QSpinBox>
 #include <QVBoxLayout>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QByteArray>
+#include <cstring>
 
 extern "C" __declspec(dllexport)
 void ShowMessage(
@@ -28,41 +32,89 @@ void ShowMessage(
     dialog.exec();
 }
 
+
 extern "C" __declspec(dllexport)
-int ShowSettings(void* parent, int currentPort)
+int ShowSettingsJson(
+    void* parent,
+    const char* json,
+    char** resultJson)
 {
-    auto* window = static_cast<QMainWindow*>(parent);
+    if (!resultJson)
+        return -1;
 
-    QDialog dialog(window);
-    dialog.setWindowTitle("Syncify - Settings");
-    dialog.setMinimumWidth(360);
+    *resultJson = nullptr;
 
-    auto* layout = new QVBoxLayout(&dialog);
-    auto* form = new QFormLayout();
+    if (!json)
+        return -1;
 
-    auto* portInput = new QSpinBox(&dialog);
-    portInput->setRange(1, 65535);
-    portInput->setValue(currentPort);
+    try
+    {
+        auto document = QJsonDocument::fromJson(
+            QByteArray(json));
 
-    form->addRow("Server port:", portInput);
-    layout->addLayout(form);
+        if (!document.isObject())
+            return -1;
 
-    auto* buttons = new QDialogButtonBox(
-        QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
-        &dialog);
+        QJsonObject config = document.object();
 
-    QObject::connect(
-        buttons, &QDialogButtonBox::accepted,
-        &dialog, &QDialog::accept);
+        auto* window = static_cast<QMainWindow*>(parent);
 
-    QObject::connect(
-        buttons, &QDialogButtonBox::rejected,
-        &dialog, &QDialog::reject);
+        QDialog dialog(window);
+        dialog.setWindowTitle("Syncify - Settings");
+        dialog.setMinimumWidth(360);
 
-    layout->addWidget(buttons);
+        auto* layout = new QVBoxLayout(&dialog);
+        auto* form = new QFormLayout();
 
-    if (dialog.exec() == QDialog::Accepted)
-        return portInput->value();
-    
-    return 0;
+        auto* portInput = new QSpinBox(&dialog);
+        portInput->setRange(1, 65535);
+        portInput->setValue(
+            config.value("serverPort").toInt(8080));
+
+        form->addRow("Server port:", portInput);
+        layout->addLayout(form);
+
+        auto* buttons = new QDialogButtonBox(
+            QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
+            &dialog);
+
+        QObject::connect(
+            buttons, &QDialogButtonBox::accepted,
+            &dialog, &QDialog::accept);
+
+        QObject::connect(
+            buttons, &QDialogButtonBox::rejected,
+            &dialog, &QDialog::reject);
+
+        layout->addWidget(buttons);
+
+        if (dialog.exec() != QDialog::Accepted)
+            return 0;
+
+        config["serverPort"] = portInput->value();
+
+        QByteArray output = QJsonDocument(config)
+            .toJson(QJsonDocument::Compact);
+
+        auto* buffer = new char[output.size() + 1];
+
+        std::memcpy(
+            buffer, output.constData(), output.size());
+
+        buffer[output.size()] = '\0';
+
+        *resultJson = buffer;
+
+        return 1;
+    }
+    catch (...)
+    {
+        return -1;
+    }
+}
+
+extern "C" __declspec(dllexport)
+void FreeSettingsJson(char* json)
+{
+    delete[] json;
 }

@@ -61,24 +61,55 @@ internal static class Qt
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int ShowSettingsDelegate(
-        nint parent,
-        int currentPort);
+    nint parent,
+    [MarshalAs(UnmanagedType.LPUTF8Str)] string json,
+    out nint resultJson);
 
-    internal static int? ShowSettings(nint module, int currentPort)
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    private delegate void FreeSettingsJsonDelegate(nint json);
+
+
+    internal static string? ShowSettings(
+        nint module, string json)
     {
         EnsureLoaded(module);
 
-        nint export = NativeLibrary.GetExport(
-            _library, "ShowSettings");
-
         var showSettings =
             Marshal.GetDelegateForFunctionPointer
-                <ShowSettingsDelegate>(export);
+                <ShowSettingsDelegate>(
+                    NativeLibrary.GetExport(
+                        _library, "ShowSettingsJson"));
 
-        int result = showSettings(
-            Obs.obs_frontend_get_main_window(),
-            currentPort);
+        var freeSettingsJson =
+            Marshal.GetDelegateForFunctionPointer
+                <FreeSettingsJsonDelegate>(
+                    NativeLibrary.GetExport(
+                        _library, "FreeSettingsJson"));
 
-        return result == 0 ? null : result;
+        nint resultJson = 0;
+
+        try
+        {
+            int result = showSettings(
+                Obs.obs_frontend_get_main_window(),
+                json,
+                out resultJson);
+
+            if (result == 0)
+                return null;
+
+            if (result != 1 || resultJson == 0)
+                throw new InvalidOperationException(
+                    "Failed to retrieve settings from Qt.");
+
+            return Marshal.PtrToStringUTF8(resultJson)
+                ?? throw new InvalidDataException(
+                    "Invalid settings response.");
+        }
+        finally
+        {
+            if (resultJson != 0)
+                freeSettingsJson(resultJson);
+        }
     }
 }

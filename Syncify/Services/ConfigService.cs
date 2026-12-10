@@ -51,36 +51,46 @@ internal static class ConfigService
     {
         if (!File.Exists(ConfigPath))
         {
-            LogService.Info("Configuration not found. Creating defaults...");
+            LogService.Info(
+                "Configuration not found. Creating defaults...");
 
-            Current = new Config();
-            Save();
-
+            Save(new Config());
             return;
         }
 
-        string json = File.ReadAllText(ConfigPath);
-
-        Current = JsonSerializer.Deserialize(
-            json,
-            ConfigJsonContext.Default.Config)
-            ?? throw new InvalidDataException("Invalid configuration.");
+        Current = Deserialize(File.ReadAllText(ConfigPath));
 
         LogService.Info("Configuration loaded.");
-        LogService.Debug($"Configured server port: {Current.ServerPort}");
     }
 
-    internal static void Save()
-    {
-        string json = JsonSerializer.Serialize(
-            Current,
-            ConfigJsonContext.Default.Config);
+    internal static void Save() => Save(Current);
 
+    internal static void Save(Config config)
+    {
+        string json = Serialize(config);
         string tempPath = ConfigPath + ".tmp";
 
         File.WriteAllText(tempPath, json);
         File.Move(tempPath, ConfigPath, overwrite: true);
 
+        Current = config;
+
         LogService.Info("Configuration saved.");
+    }
+
+    internal static string Serialize(Config config)
+    {
+        return JsonSerializer.Serialize(
+            config,
+            ConfigJsonContext.Default.Config);
+    }
+
+    internal static Config Deserialize(string json)
+    {
+        return JsonSerializer.Deserialize(
+            json,
+            ConfigJsonContext.Default.Config)
+            ?? throw new InvalidDataException(
+                "Invalid configuration.");
     }
 }

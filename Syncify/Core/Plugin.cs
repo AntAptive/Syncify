@@ -1,4 +1,5 @@
 ﻿using Syncify.Interop;
+using Syncify.Models;
 using Syncify.Services;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -32,32 +33,35 @@ internal static unsafe class Plugin
         LogService.Info("Shutdown complete. Bai bai :D");
     }
 
+
     [UnmanagedCallersOnly(
-    CallConvs = new[] { typeof(CallConvCdecl) })]
+        CallConvs = new[] { typeof(CallConvCdecl) })]
     private static void OnMenuClicked(nint data)
     {
         try
         {
-            int currentPort = ConfigService.Current.ServerPort;
+            string json = ConfigService.Serialize(
+                ConfigService.Current);
 
-            int? newPort = Qt.ShowSettings(data, currentPort);
+            string? result = Qt.ShowSettings(data, json);
 
-            if (newPort is null || newPort == currentPort)
+            if (result is null)
                 return;
 
-            ConfigService.Current.ServerPort = newPort.Value;
+            Config config = ConfigService.Deserialize(result);
 
-            try
-            {
-                ConfigService.Save();
-            }
-            catch
-            {
-                ConfigService.Current.ServerPort = currentPort;
-                throw;
-            }
+            if (config.SchemaVersion !=
+                ConfigService.Current.SchemaVersion)
+                throw new InvalidDataException(
+                    "Invalid configuration schema version.");
 
-            LogService.Info($"Server port changed to {newPort.Value}");
+            if (config.ServerPort is < 1 or > 65535)
+                throw new InvalidDataException(
+                    "Invalid server port.");
+
+            ConfigService.Save(config);
+
+            LogService.Info("Settings applied successfully.");
         }
         catch (Exception ex)
         {
