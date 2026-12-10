@@ -11,6 +11,8 @@ internal static unsafe class Plugin
     {
         LogService.Info("Initializing Syncify...");
 
+        ConfigService.Initialize(module);
+
         Obs.obs_frontend_add_tools_menu_item(
             "Syncify", &OnMenuClicked, module);
 

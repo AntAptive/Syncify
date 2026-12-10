@@ -26,4 +26,14 @@ internal static unsafe class Obs
         int logLevel,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string format,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string message);
+
+    [DllImport("obs.dll",
+    CallingConvention = CallingConvention.Cdecl)]
+    internal static extern nint obs_module_get_config_path(
+    nint module,
+    [MarshalAs(UnmanagedType.LPUTF8Str)] string file);
+
+    [DllImport("obs.dll",
+        CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void bfree(nint ptr);
 }
